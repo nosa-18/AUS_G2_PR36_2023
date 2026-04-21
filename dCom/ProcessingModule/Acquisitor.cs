@@ -57,6 +57,38 @@ namespace ProcessingModule
 		private void Acquisition_DoWork()
 		{
             //TO DO: IMPLEMENT
+            var configItems = configuration.GetConfigurationItems();
+
+            while (true)
+            {
+                // čekamo signal za sledeći ciklus
+                acquisitionTrigger.WaitOne();
+
+                foreach (var cfg in configItems)
+                {
+                    // povećaj brojač vremena
+                    int elapsed = cfg.SecondsPassedSinceLastPoll + 1;
+                    cfg.SecondsPassedSinceLastPoll = elapsed;
+
+                    // ako je dostignut interval → šalji read
+                    if (elapsed >= cfg.AcquisitionInterval)
+                    {
+                        ushort transactionId = configuration.GetTransactionId();
+                        byte unitId = configuration.UnitAddress;
+
+                        processingManager.ExecuteReadCommand(
+                            cfg,
+                            transactionId,
+                            unitId,
+                            cfg.StartAddress,
+                            cfg.NumberOfRegisters
+                        );
+
+                        // reset brojača
+                        cfg.SecondsPassedSinceLastPoll = 0;
+                    }
+                }
+            }
         }
 
         #endregion Private Methods
